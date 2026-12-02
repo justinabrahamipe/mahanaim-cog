@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
@@ -86,26 +86,8 @@ function ReelCard({ reel }: { reel: YouTubeVideo }) {
   );
 }
 
-export default function Youth() {
-  const [reels, setReels] = useState<YouTubeVideo[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function Youth({ reels, showMagazine }: { reels: YouTubeVideo[]; showMagazine: boolean }) {
   const [visibleCount, setVisibleCount] = useState(REELS_PER_PAGE);
-
-  useEffect(() => {
-    async function fetchReels() {
-      try {
-        const res = await fetch('/api/youth');
-        if (!res.ok) throw new Error('Failed to fetch');
-        const data = await res.json();
-        setReels(data.reels);
-      } catch {
-        // silently fail
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchReels();
-  }, []);
 
   return (
     <Page>
@@ -139,24 +121,20 @@ export default function Youth() {
             >
               Take the quiz
             </Button>
-            <Button
-              variant="outlined"
-              startIcon={<MenuBookIcon />}
-              component={Link}
-              href="/youth/magazine"
-              sx={{ borderColor: 'text.primary', color: 'text.primary' }}
-            >
-              Read the magazine
-            </Button>
+            {showMagazine && (
+              <Button
+                variant="outlined"
+                startIcon={<MenuBookIcon />}
+                component={Link}
+                href="/youth/magazine"
+                sx={{ borderColor: 'text.primary', color: 'text.primary' }}
+              >
+                Read the magazine
+              </Button>
+            )}
           </Box>
 
-          {loading ? (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-              {Array.from({ length: 8 }).map((_, i) => (
-                <Skeleton key={i} variant="rectangular" animation="wave" sx={{ paddingTop: '177.78%' }} />
-              ))}
-            </Box>
-          ) : reels.length > 0 ? (
+          {reels.length > 0 ? (
             <>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                 {reels.slice(0, visibleCount).map((reel) => (

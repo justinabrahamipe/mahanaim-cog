@@ -3,7 +3,6 @@
 export const features = {
   // YPE reels page at /youth.
   youthReels: false,
-  // Youth magazine at /youth/magazine. Waiting on a backend so the youth team
-  // can upload articles themselves.
-  magazine: false,
+  // Youth magazine at /youth/magazine. Articles are added at /admin.
+  magazine: true,
 };

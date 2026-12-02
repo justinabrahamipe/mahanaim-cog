@@ -6,7 +6,7 @@ import Container from '@mui/material/Container';
 import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
 import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
+
 import Page from '@/components/Page/Page';
 import PageBanner from '@/components/Page/Components/PageBanner';
 import PageTitle from '@/components/Page/Components/PageTitle';
@@ -14,16 +14,13 @@ import SermonCard from './Components/SermonCard';
 import ShortCard from './Components/ShortCard';
 import VideoModal from './Components/VideoModal';
 import ShortsViewer from './Components/ShortsViewer';
-import { YouTubeVideo, SermonsApiResponse } from '@/types/youtube';
+import type { YouTubeVideo } from '@/types/youtube';
 
 type SortOption = 'newest' | 'oldest' | 'alphabetical';
 
 const SERMONS_PER_PAGE = 16;
 
-export default function Sermons() {
-  const [videos, setVideos] = useState<YouTubeVideo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export default function Sermons({ videos }: { videos: YouTubeVideo[] }) {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortOption>('newest');
   const [selectedVideo, setSelectedVideo] = useState<YouTubeVideo | null>(null);
@@ -32,22 +29,6 @@ export default function Sermons() {
   const [currentShortIndex, setCurrentShortIndex] = useState(0);
   const [showAllShorts, setShowAllShorts] = useState(false);
   const [visibleSermonCount, setVisibleSermonCount] = useState(SERMONS_PER_PAGE);
-
-  useEffect(() => {
-    async function fetchSermons() {
-      try {
-        const res = await fetch('/api/sermons/youtube');
-        if (!res.ok) throw new Error('Failed to fetch sermons');
-        const data: SermonsApiResponse = await res.json();
-        setVideos(data.videos);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Something went wrong');
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchSermons();
-  }, []);
 
   const shorts = useMemo(() => videos.filter((v) => v.isShort), [videos]);
   const sermons = useMemo(() => videos.filter((v) => !v.isShort), [videos]);
@@ -96,17 +77,13 @@ export default function Sermons() {
 
       <Box sx={{ py: 6, backgroundColor: 'background.default' }}>
         <Container maxWidth="lg">
-          {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-              <CircularProgress />
-            </Box>
-          ) : error ? (
+          {videos.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 8 }}>
               <Typography variant="h6" color="text.secondary" gutterBottom>
-                Unable to load messages
+                Messages coming soon
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {error}
+                Watch on our YouTube channel in the meantime.
               </Typography>
             </Box>
           ) : (
