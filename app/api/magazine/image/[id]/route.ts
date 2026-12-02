@@ -1,42 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getImage } from '@/lib/magazine';
+import { currentUser } from '@/lib/auth';
 
-const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY;
-
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+// Magazine images live in Postgres. An image row never changes (replacing a
+// picture creates a new row), so published images are cached for a year.
+// Images on drafts are only shown to signed-in editors and never cached publicly.
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
-  if (!GOOGLE_API_KEY) {
-    return new NextResponse('Not configured', { status: 500 });
+  const imageId = Number(id);
+  if (!Number.isInteger(imageId) || imageId <= 0) {
+    return new NextResponse('Not found', { status: 404 });
   }
 
-  try {
-    const metaUrl = new URL(`https://www.googleapis.com/drive/v3/files/${id}`);
-    metaUrl.searchParams.set('key', GOOGLE_API_KEY);
-    metaUrl.searchParams.set('fields', 'mimeType');
-
-    const metaRes = await fetch(metaUrl.toString());
-    if (!metaRes.ok) throw new Error('File not found');
-    const meta = await metaRes.json();
-
-    const downloadUrl = new URL(`https://www.googleapis.com/drive/v3/files/${id}`);
-    downloadUrl.searchParams.set('key', GOOGLE_API_KEY);
-    downloadUrl.searchParams.set('alt', 'media');
-
-    const fileRes = await fetch(downloadUrl.toString());
-    if (!fileRes.ok) throw new Error('Download failed');
-
-    const buffer = await fileRes.arrayBuffer();
-
-    return new NextResponse(buffer, {
-      headers: {
-        'Content-Type': meta.mimeType || 'image/jpeg',
-        'Cache-Control': 'public, max-age=86400, s-maxage=86400',
-      },
-    });
-  } catch {
-    return new NextResponse('Image not found', { status: 404 });
+  const image = await getImage(imageId);
+  if (!image) return new NextResponse('Not found', { status: 404 });
+  if (!image.isPublic && !(await currentUser())) {
+    return new NextResponse('Not found', { status: 404 });
   }
+
+  return new NextResponse(new Uint8Array(image.bytes), {
+    headers: {
+      'Content-Type': image.mimeType,
+      'Cache-Control': image.isPublic
+        ? 'public, max-age=31536000, immutable'
+        : 'private, no-store',
+    },
+  });
 }

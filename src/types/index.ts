@@ -99,11 +99,15 @@ export interface PageMeta {
 }
 
 export interface MagazineArticle {
+  id: number;
   slug: string;
   title: string;
   author: string;
   date: string;
+  /** Picture for cards: the main picture, or else the first picture in the text. */
   coverImage: string;
+  /** The main picture only, shown above the article (empty if none). */
+  mainImage: string;
   excerpt: string;
   content: string;
 }

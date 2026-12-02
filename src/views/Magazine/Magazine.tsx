@@ -1,5 +1,4 @@
 'use client';
-import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
@@ -7,7 +6,6 @@ import Card from '@mui/material/Card';
 import CardActionArea from '@mui/material/CardActionArea';
 import CardContent from '@mui/material/CardContent';
 import CardMedia from '@mui/material/CardMedia';
-import Skeleton from '@mui/material/Skeleton';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import Link from 'next/link';
 import Page from '@/components/Page/Page';
@@ -17,26 +15,14 @@ import { panelSx } from '@/theme/motif';
 import { ink, accent } from '@/theme/tokens';
 import type { MagazineArticle } from '@/types';
 
-export default function Magazine() {
-  const [articles, setArticles] = useState<MagazineArticle[]>([]);
-  const [loading, setLoading] = useState(true);
+const clamp = (lines: number) => ({
+  display: '-webkit-box',
+  WebkitLineClamp: lines,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+});
 
-  useEffect(() => {
-    async function fetchArticles() {
-      try {
-        const res = await fetch('/api/magazine');
-        if (!res.ok) throw new Error('Failed to fetch');
-        const data = await res.json();
-        setArticles(data.articles);
-      } catch {
-        // silently fail
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchArticles();
-  }, []);
-
+export default function Magazine({ articles }: { articles: MagazineArticle[] }) {
   return (
     <Page>
       <PageBanner>
@@ -45,16 +31,10 @@ export default function Magazine() {
 
       <Box sx={{ py: { xs: 6, md: 8 }, backgroundColor: 'background.default' }}>
         <Container maxWidth="lg">
-          {loading ? (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 3 }}>
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} variant="rectangular" animation="wave" sx={{ height: 320 }} />
-              ))}
-            </Box>
-          ) : articles.length > 0 ? (
+          {articles.length > 0 ? (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 3 }}>
               {articles.map((article) => (
-                <Card key={article.slug} sx={{ ...panelSx, display: 'flex', flexDirection: 'column', backgroundColor: 'background.paper' }}>
+                <Card key={article.id} sx={{ ...panelSx, display: 'flex', flexDirection: 'column', backgroundColor: 'background.paper' }}>
                   <CardActionArea
                     component={Link}
                     href={`/youth/magazine/${article.slug}`}
@@ -65,40 +45,25 @@ export default function Magazine() {
                         component="img"
                         image={article.coverImage}
                         alt={article.title}
-                        sx={{ aspectRatio: '16 / 9', objectFit: 'cover' }}
+                        loading="lazy"
+                        sx={{ aspectRatio: '4 / 3', objectFit: 'cover' }}
                       />
                     ) : (
-                      <Box sx={{ aspectRatio: '16 / 9', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: ink }}>
+                      <Box sx={{ aspectRatio: '4 / 3', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: ink }}>
                         <MenuBookIcon sx={{ fontSize: 44, color: accent }} />
                       </Box>
                     )}
                     <CardContent sx={{ flex: 1 }}>
-                      <Typography
-                        variant="h6"
-                        sx={{
-                          fontSize: '1.1rem',
-                          mb: 1,
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        {article.title}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{
-                          display: '-webkit-box',
-                          WebkitLineClamp: 3,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                          mb: 1.5,
-                        }}
-                      >
-                        {article.excerpt}
-                      </Typography>
+                      {article.title && (
+                        <Typography variant="h6" sx={{ fontSize: '1.1rem', mb: 1, ...clamp(2) }}>
+                          {article.title}
+                        </Typography>
+                      )}
+                      {article.excerpt && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, ...clamp(3) }}>
+                          {article.excerpt}
+                        </Typography>
+                      )}
                       <Typography variant="caption" color="text.secondary">
                         {[article.author, article.date].filter(Boolean).join(', ')}
                       </Typography>

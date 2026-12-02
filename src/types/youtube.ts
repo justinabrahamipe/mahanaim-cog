@@ -44,7 +44,3 @@ export interface YouTubeVideoDetailResponse {
   }[];
 }
 
-export interface SermonsApiResponse {
-  videos: YouTubeVideo[];
-  cached: boolean;
-}
